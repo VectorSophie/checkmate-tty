@@ -1,0 +1,21 @@
+[board]
+light = 28
+dark  = 22
+
+[pieces.white]
+primary = 82
+base    = 46
+accent  = 118
+
+[pieces.black]
+primary = 22
+base    = 28
+accent  = 34
+
+[ui]
+border   = 28
+text     = 82
+selected = 46
+
+[shading]
+ramp = " .:-=+*#%@"

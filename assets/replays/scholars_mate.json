@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+  "events": [
+    { "type": "move", "from": "e2", "to": "e4", "san": "e4",   "promotion": null, "time_ms": 0    },
+    { "type": "move", "from": "e7", "to": "e5", "san": "e5",   "promotion": null, "time_ms": 1000 },
+    { "type": "move", "from": "f1", "to": "c4", "san": "Bc4",  "promotion": null, "time_ms": 2000 },
+    { "type": "move", "from": "b8", "to": "c6", "san": "Nc6",  "promotion": null, "time_ms": 3000 },
+    { "type": "move", "from": "d1", "to": "h5", "san": "Qh5",  "promotion": null, "time_ms": 4000 },
+    { "type": "move", "from": "g8", "to": "f6", "san": "Nf6?", "promotion": null, "time_ms": 5000 },
+    { "type": "move", "from": "h5", "to": "f7", "san": "Qxf7#","promotion": null, "time_ms": 6000 }
+  ],
+  "result": "1-0",
+  "metadata": {
+    "white": "Scholar",
+    "black": "Victim",
+    "date":  "2026-01-01",
+    "event": "Scholar's Mate demonstration"
+  }
+}
