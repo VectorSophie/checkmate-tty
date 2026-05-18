@@ -10,7 +10,7 @@ checkmate-tty is a real-time terminal chess arena with a custom 3D software rend
 
 ## What it looks like
 
-![Chess image idk](docs\pictures\default.png)
+![Chess image idk](docs/pictures/default.png)
 
 ---
 
