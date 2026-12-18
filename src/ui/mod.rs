@@ -1,12 +1,12 @@
 pub mod panels;
 pub mod status;
 
-use crossterm::style::Color;
+use vcts_ttylib::Color;
 
 use crate::render::framebuffer::FrameBuffer;
 
 pub fn draw_border(fb: &mut FrameBuffer, x: u16, y: u16, w: u16, h: u16, color: Color) {
-    let bg = Color::Reset;
+    let bg = Color::Default;
 
     // Top/bottom edges
     for dx in 0..w {

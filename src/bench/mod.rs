@@ -13,13 +13,19 @@ use crate::{
         camera::{Camera, CameraMode},
         framebuffer::FrameBuffer,
         renderer::{RenderStats, Renderer},
-        terminal::terminal_size,
+        terminal::{output_renderer, terminal_size},
         theme::Theme,
     },
 };
 use glam::{Mat4, Vec3};
 use shakmaty::Color as ChessColor;
 use crate::geometry::mesh::PieceColor;
+
+/// Count the cells an output renderer would print for `fb` (no terminal I/O).
+fn cells_changed(out: &mut vcts_ttylib::output::Renderer, buf: &mut Vec<u8>, fb: &FrameBuffer) -> usize {
+    buf.clear();
+    out.render(fb.cells(), buf).cells_written
+}
 
 pub fn run_bench(frames: u32, config: &Config) {
     let (w, h) = terminal_size();
@@ -35,6 +41,8 @@ pub fn run_bench(frames: u32, config: &Config) {
     let mut fb = FrameBuffer::new(w, h, config.render.unicode);
     let theme = Theme::by_name(&config.theme.name);
     let mut renderer = Renderer::new(config);
+    let mut out = output_renderer(config.render.use_color);
+    let mut buf = Vec::new();
     let mut camera = Camera::new(config.camera.smoothness);
     camera.mode = CameraMode::Orbit;
 
@@ -74,9 +82,7 @@ pub fn run_bench(frames: u32, config: &Config) {
         min_ms = min_ms.min(frame_ms);
         max_ms = max_ms.max(frame_ms);
         total_tris += stats.triangles_drawn;
-        total_cells += stats.cells_written;
-
-        fb.swap();
+        total_cells += cells_changed(&mut out, &mut buf, &fb);
     }
 
     let avg_ms = total_ms / frames as f64;
@@ -112,6 +118,8 @@ pub fn run_diag(pitch_deg: f32, step_deg: u32, config: &Config) {
     let mut fb = FrameBuffer::new(w, h, config.render.unicode);
     let theme = Theme::by_name(&config.theme.name);
     let mut renderer = Renderer::new(config);
+    let mut out = output_renderer(config.render.use_color);
+    let mut buf = Vec::new();
 
     let mut camera = Camera::new(12.0);
     // Set pitch by applying delta from default 45° to desired pitch, then snap.
@@ -162,7 +170,7 @@ pub fn run_diag(pitch_deg: f32, step_deg: u32, config: &Config) {
 
         let mut stats = RenderStats::default();
         renderer.render_scene(&mut fb, &board_instances, &camera, &theme, &mut stats);
-        fb.swap();
+        stats.cells_written = cells_changed(&mut out, &mut buf, &fb);
 
         let pct = if stats.triangles_submitted > 0 {
             100.0 * stats.triangles_drawn as f32 / stats.triangles_submitted as f32
@@ -203,7 +211,7 @@ pub fn run_diag(pitch_deg: f32, step_deg: u32, config: &Config) {
 
         let mut stats = RenderStats::default();
         renderer.render_scene(&mut fb, &full_instances, &camera, &theme, &mut stats);
-        fb.swap();
+        stats.cells_written = cells_changed(&mut out, &mut buf, &fb);
 
         let pct = if stats.triangles_submitted > 0 {
             100.0 * stats.triangles_drawn as f32 / stats.triangles_submitted as f32

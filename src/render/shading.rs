@@ -1,8 +1,6 @@
-use crossterm::style::Color;
 use glam::Vec3;
-
-const RAMP_ASCII: &str = " .:-=+*#%@";
-const RAMP_UNICODE: &str = " \u{00B7}\u{2591}\u{2592}\u{2593}\u{2588}";
+use vcts_ttylib::raster::{ramp_char, ASCII_RAMP, BLOCK_RAMP};
+use vcts_ttylib::Color;
 
 pub struct Shader {
     ambient: f32,
@@ -25,10 +23,7 @@ impl Shader {
 
     /// Map brightness to an ASCII/Unicode shading character.
     pub fn shade_char(&self, brightness: f32) -> char {
-        let ramp = if self.unicode { RAMP_UNICODE } else { RAMP_ASCII };
-        let chars: Vec<char> = ramp.chars().collect();
-        let idx = (brightness * (chars.len() - 1) as f32) as usize;
-        chars[idx.min(chars.len() - 1)]
+        ramp_char(brightness, if self.unicode { BLOCK_RAMP } else { ASCII_RAMP })
     }
 
     /// Combined: normal → shading char.
@@ -43,12 +38,15 @@ impl Shader {
     }
 }
 
-/// Linearly blend two ANSI 256 colors by parameter t ∈ [0,1] (0 = a, 1 = b).
+/// Linearly blend two 256-colour palette indices by parameter t ∈ [0,1]
+/// (0 = a, 1 = b). Indices 0–15 are the named ANSI colours (e.g. a theme's
+/// black background) and, like the terminal default colour, are not
+/// interpolated: the result switches from `a` to `b` at t > 0.5.
 pub fn blend_ansi(t: f32, a: Color, b: Color) -> Color {
     match (a, b) {
-        (Color::AnsiValue(va), Color::AnsiValue(vb)) => {
+        (Color::Indexed(va), Color::Indexed(vb)) if va >= 16 && vb >= 16 => {
             let v = va as f32 + (vb as f32 - va as f32) * t;
-            Color::AnsiValue(v.round() as u8)
+            Color::Indexed(v.round() as u8)
         }
         _ => if t > 0.5 { b } else { a },
     }

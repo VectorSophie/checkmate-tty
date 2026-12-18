@@ -1,5 +1,4 @@
 pub mod camera;
-pub mod cell;
 pub mod framebuffer;
 pub mod raster;
 pub mod renderer;

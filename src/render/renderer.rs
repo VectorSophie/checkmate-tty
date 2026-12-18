@@ -1,11 +1,11 @@
 use glam::{Mat4, Vec2, Vec3, Vec4};
+use vcts_ttylib::{Cell, Color};
 
 use crate::config::{Config, Quality};
 use crate::geometry::mesh::{MaterialKind, Mesh, ModelInstance};
 
 use super::{
     camera::Camera,
-    cell::Cell,
     framebuffer::FrameBuffer,
     raster::{clip_to_screen, draw_line, rasterize_triangle, rasterize_triangle_pixels},
     shading::Shader,
@@ -18,8 +18,10 @@ pub struct RenderStats {
     pub fps: f32,
     pub triangles_submitted: usize,
     pub triangles_drawn: usize,
+    /// Cells printed to the terminal for the previous frame.
     pub cells_written: usize,
-    pub terminal_writes: usize,
+    /// Bytes written to the terminal for the previous frame.
+    pub terminal_bytes: usize,
 }
 
 impl Default for RenderStats {
@@ -31,7 +33,7 @@ impl Default for RenderStats {
             triangles_submitted: 0,
             triangles_drawn: 0,
             cells_written: 0,
-            terminal_writes: 0,
+            terminal_bytes: 0,
         }
     }
 }
@@ -86,8 +88,6 @@ impl Renderer {
         if self.use_halfblock && !self.wireframe && fb.half_block {
             fb.composite_pixels(theme.background);
         }
-
-        stats.cells_written = fb.dirty_count();
     }
 
     fn render_instance(
@@ -158,7 +158,7 @@ impl Renderer {
                     continue;
                 };
                 if self.wireframe {
-                    let wire_cell = Cell { ch: '+', fg: fg_primary, bg, depth: 0.0 };
+                    let wire_cell = Cell::new('+').fg(fg_primary).bg(bg);
                     let d = (v0.1 + v1.1 + v2.1) / 3.0;
                     draw_line(fb, v0.0.x as i32, v0.0.y as i32, v1.0.x as i32, v1.0.y as i32, d, wire_cell);
                     draw_line(fb, v1.0.x as i32, v1.0.y as i32, v2.0.x as i32, v2.0.y as i32, d, wire_cell);
@@ -183,7 +183,7 @@ impl Renderer {
         &self,
         instance: &ModelInstance,
         theme: &Theme,
-    ) -> (crossterm::style::Color, crossterm::style::Color, crossterm::style::Color) {
+    ) -> (Color, Color, Color) {
         use crate::geometry::mesh::PieceColor;
         match instance.piece_color {
             Some(PieceColor::White) => (theme.piece_white_primary, theme.piece_white_accent, theme.background),
@@ -200,7 +200,7 @@ impl Renderer {
         &self,
         instance: &ModelInstance,
         theme: &Theme,
-    ) -> (crossterm::style::Color, crossterm::style::Color) {
+    ) -> (Color, Color) {
         use crate::geometry::mesh::PieceColor;
         match instance.piece_color {
             Some(PieceColor::White) => (theme.piece_white_primary, theme.piece_white_shadow),
@@ -216,7 +216,7 @@ impl Renderer {
         &self,
         instance: &ModelInstance,
         theme: &Theme,
-    ) -> (crossterm::style::Color, crossterm::style::Color) {
+    ) -> (Color, Color) {
         use crate::geometry::mesh::PieceColor;
         match instance.piece_color {
             Some(PieceColor::White) => (theme.piece_white_accent, theme.piece_white_shadow),

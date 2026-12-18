@@ -21,7 +21,6 @@ use crate::{
     },
     render::{
         camera::{Camera, CameraMode},
-        cell::Cell,
         framebuffer::FrameBuffer,
         renderer::{RenderStats, Renderer},
         theme::Theme,
@@ -445,12 +444,7 @@ impl AppState {
             if let Some((sx, sy, _)) = crate::render::raster::clip_to_screen(clip, w, h) {
                 let brightness = particle.brightness();
                 let ch = renderer.shader.shade_char(brightness);
-                let cell = Cell {
-                    ch,
-                    fg: theme.particle_color,
-                    bg: theme.background,
-                    depth: f32::MAX,
-                };
+                let cell = vcts_ttylib::Cell::new(ch).fg(theme.particle_color).bg(theme.background);
                 fb.write_overlay(sx as u16, sy as u16, cell);
             }
         }

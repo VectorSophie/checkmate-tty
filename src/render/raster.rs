@@ -1,7 +1,7 @@
-use crossterm::style::Color;
 use glam::{Vec2, Vec4};
+use vcts_ttylib::{Cell, Color};
 
-use super::{cell::Cell, framebuffer::FrameBuffer};
+use super::framebuffer::FrameBuffer;
 
 /// Project a clip-space Vec4 to screen (x_px, y_px, depth_1_over_z).
 /// Returns None if behind camera (w <= 0) or outside the NDC cube.
@@ -40,10 +40,10 @@ pub fn rasterize_triangle(
     shade0: char,
     shade1: char,
     shade2: char,
-    fg0: crossterm::style::Color,
-    fg1: crossterm::style::Color,
-    fg2: crossterm::style::Color,
-    bg: crossterm::style::Color,
+    fg0: Color,
+    fg1: Color,
+    fg2: Color,
+    bg: Color,
 ) {
     let (p0, w0) = v0;
     let (p1, w1) = v1;
@@ -88,8 +88,7 @@ pub fn rasterize_triangle(
             let ch = if l0 >= l1 && l0 >= l2 { shade0 } else if l1 >= l2 { shade1 } else { shade2 };
             let fg = if l0 >= l1 && l0 >= l2 { fg0 } else if l1 >= l2 { fg1 } else { fg2 };
 
-            let cell = Cell { ch, fg, bg, depth: inv_w };
-            fb.write_depth(px as u16, py as u16, cell);
+            fb.write_depth(px as u16, py as u16, Cell::new(ch).fg(fg).bg(bg), inv_w);
         }
     }
 }
@@ -139,7 +138,7 @@ pub fn rasterize_triangle_pixels(
     }
 }
 
-/// Draw a line using Bresenham's algorithm (for wireframe).
+/// Draw a line using Bresenham's algorithm (for wireframe), depth-tested.
 pub fn draw_line(
     fb: &mut FrameBuffer,
     mut x0: i32,
@@ -157,8 +156,7 @@ pub fn draw_line(
 
     loop {
         if fb.in_bounds(x0, y0) {
-            let c = Cell { depth, ..cell };
-            fb.write_depth(x0 as u16, y0 as u16, c);
+            fb.write_depth(x0 as u16, y0 as u16, cell, depth);
         }
         if x0 == x1 && y0 == y1 { break; }
         let e2 = 2 * err;

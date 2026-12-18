@@ -1,88 +1,47 @@
-use std::io::{stdout, Write};
+use std::io::stdout;
 
 use crossterm::{
-    cursor,
     event::{self, Event, KeyCode, KeyEvent, KeyModifiers},
-    execute, queue,
-    style::{self, Color},
-    terminal::{self, ClearType},
+    terminal,
 };
+use vcts_ttylib::output::{FrameStats, Renderer};
+use vcts_ttylib::session::{
+    self,
+    crossterm_backend::{self, restore_if_active, CrosstermBackend},
+    SessionOptions,
+};
+use vcts_ttylib::ColorMode;
 
 use super::framebuffer::FrameBuffer;
 use crate::error::Result;
 
+/// Terminal session guard: restores the terminal when dropped.
+pub type TerminalSession = session::Session<CrosstermBackend>;
+
 /// Install a panic hook that restores the terminal before printing the panic.
 pub fn install_panic_hook() {
-    let default_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        let _ = restore_terminal();
-        default_hook(info);
-    }));
+    session::install_panic_hook(restore_if_active);
 }
 
-pub fn setup_terminal() -> Result<()> {
-    terminal::enable_raw_mode()?;
-    execute!(
-        stdout(),
-        terminal::EnterAlternateScreen,
-        cursor::Hide,
-        terminal::Clear(ClearType::All),
-    )?;
-    Ok(())
-}
-
-pub fn restore_terminal() -> Result<()> {
-    let _ = execute!(
-        stdout(),
-        cursor::Show,
-        style::ResetColor,
-        terminal::LeaveAlternateScreen,
-    );
-    let _ = terminal::disable_raw_mode();
-    Ok(())
+/// Raw mode, alternate screen, hidden cursor, cleared screen.
+pub fn setup_terminal() -> Result<TerminalSession> {
+    Ok(crossterm_backend::enter(SessionOptions::fullscreen())?)
 }
 
 pub fn terminal_size() -> (u16, u16) {
     terminal::size().unwrap_or((80, 24))
 }
 
-/// Flush the framebuffer to the terminal, writing only dirty cells.
-/// When `use_color` is false, colors are suppressed (monochrome output).
-pub fn flush_framebuffer(fb: &FrameBuffer, use_color: bool) -> Result<usize> {
-    let mut out = stdout().lock();
-    let mut writes = 0usize;
+/// Output renderer for the terminal. Colours are emitted as 256-colour
+/// palette indices (as the themes define them); with `use_color == false`
+/// output is monochrome.
+pub fn output_renderer(use_color: bool) -> Renderer {
+    Renderer::new(if use_color { ColorMode::Ansi256 } else { ColorMode::NoColor })
+}
 
-    queue!(out, terminal::BeginSynchronizedUpdate)?;
-
-    if !use_color {
-        queue!(out, style::ResetColor)?;
-    }
-
-    let mut last_fg = Color::Reset;
-    let mut last_bg = Color::Reset;
-
-    for (x, y, cell) in fb.dirty_iter() {
-        queue!(out, cursor::MoveTo(x, y))?;
-
-        if use_color {
-            if cell.fg != last_fg {
-                queue!(out, style::SetForegroundColor(cell.fg))?;
-                last_fg = cell.fg;
-            }
-            if cell.bg != last_bg {
-                queue!(out, style::SetBackgroundColor(cell.bg))?;
-                last_bg = cell.bg;
-            }
-        }
-
-        queue!(out, style::Print(cell.ch))?;
-        writes += 1;
-    }
-
-    queue!(out, terminal::EndSynchronizedUpdate)?;
-    out.flush()?;
-
-    Ok(writes)
+/// Write the changes since the previous frame to the terminal.
+pub fn flush_framebuffer(renderer: &mut Renderer, fb: &FrameBuffer) -> Result<FrameStats> {
+    Ok(renderer.present(fb.cells(), &mut stdout().lock())?)
 }
 
 /// Poll for an input event with zero timeout. Returns None if no event ready.

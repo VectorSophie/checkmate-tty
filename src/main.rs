@@ -25,8 +25,8 @@ use render::{
     framebuffer::FrameBuffer,
     renderer::Renderer,
     terminal::{
-        flush_framebuffer, install_panic_hook, is_quit_event, poll_event,
-        restore_terminal, setup_terminal, terminal_size,
+        flush_framebuffer, install_panic_hook, is_quit_event, output_renderer, poll_event,
+        setup_terminal, terminal_size,
     },
     theme::Theme,
 };
@@ -74,15 +74,17 @@ fn main() {
 
 fn run_with(config: Config, f: fn(&Config) -> error::Result<()>) {
     install_panic_hook();
-    if let Err(e) = setup_terminal() {
-        eprintln!("Terminal setup failed: {e}");
-        return;
-    }
-    if let Err(e) = f(&config) {
-        let _ = restore_terminal();
+    let session = match setup_terminal() {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("Terminal setup failed: {e}");
+            return;
+        }
+    };
+    let result = f(&config);
+    drop(session); // restore the terminal before printing errors
+    if let Err(e) = result {
         eprintln!("Error: {e}");
-    } else {
-        let _ = restore_terminal();
     }
 }
 
@@ -95,6 +97,7 @@ fn run_game_loop(config: &Config) -> error::Result<()> {
     let mut renderer = Renderer::new(config);
     let mut timer    = FrameTimer::new(config.render.fps_target);
     let mut app      = AppState::new(config);
+    let mut out      = output_renderer(config.render.use_color);
 
     loop {
         let dt = timer.tick();
@@ -115,9 +118,9 @@ fn run_game_loop(config: &Config) -> error::Result<()> {
         app.update(dt, config);
         app.build_frame(&mut fb, &mut renderer, config, &theme);
 
-        let writes = flush_framebuffer(&fb, config.render.use_color)?;
-        app.stats.terminal_writes = writes;
-        fb.swap();
+        let written = flush_framebuffer(&mut out, &fb)?;
+        app.stats.cells_written  = written.cells_written;
+        app.stats.terminal_bytes = written.bytes;
         timer.sleep_remainder();
     }
     Ok(())
@@ -132,6 +135,8 @@ fn run_demo_loop(config: &Config) -> error::Result<()> {
     let mut renderer = Renderer::new(config);
     let mut timer    = FrameTimer::new(config.render.fps_target);
     let mut app      = AppState::new(config);
+
+    let mut out      = output_renderer(config.render.use_color);
 
     app.orbit       = true;
     app.camera.mode = CameraMode::Orbit;
@@ -207,8 +212,9 @@ fn run_demo_loop(config: &Config) -> error::Result<()> {
 
         app.update(dt, config);
         app.build_frame(&mut fb, &mut renderer, config, &theme);
-        flush_framebuffer(&fb, config.render.use_color)?;
-        fb.swap();
+        let written = flush_framebuffer(&mut out, &fb)?;
+        app.stats.cells_written  = written.cells_written;
+        app.stats.terminal_bytes = written.bytes;
         timer.sleep_remainder();
     }
 }
@@ -222,15 +228,17 @@ fn run_replay(config: &Config, path: &str, cinematic: bool, speed: f32) {
     };
 
     install_panic_hook();
-    if let Err(e) = setup_terminal() {
-        eprintln!("Terminal setup failed: {e}");
-        return;
-    }
-    if let Err(e) = replay_loop(config, replay, cinematic, speed) {
-        let _ = restore_terminal();
+    let session = match setup_terminal() {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("Terminal setup failed: {e}");
+            return;
+        }
+    };
+    let result = replay_loop(config, replay, cinematic, speed);
+    drop(session); // restore the terminal before printing errors
+    if let Err(e) = result {
         eprintln!("Error: {e}");
-    } else {
-        let _ = restore_terminal();
     }
 }
 
@@ -249,6 +257,7 @@ fn replay_loop(
     let mut timer    = FrameTimer::new(config.render.fps_target);
 
     let mut player = ReplayPlayer::new(replay_file, speed, cinematic);
+    let mut out    = output_renderer(config.render.use_color);
 
     let mut app    = AppState::new(config);
     app.orbit      = cinematic;
@@ -306,8 +315,7 @@ fn replay_loop(
 
         ui::panels::draw_move_list(&mut fb, &app.chess, &theme);
 
-        flush_framebuffer(&fb, config.render.use_color)?;
-        fb.swap();
+        flush_framebuffer(&mut out, &fb)?;
         timer.sleep_remainder();
     }
 }

@@ -35,9 +35,8 @@ Owns all game logic. Wraps `shakmaty`. Does **not** know about rendering.
 
 Owns the 3D rendering pipeline. Does **not** know about chess rules.
 
-- `framebuffer.rs` — off-screen cell grid with depth buffer
-- `cell.rs` — `Cell` type: char, fg, bg, depth, dirty
-- `terminal.rs` — crossterm flush, raw mode, alternate screen
+- `framebuffer.rs` — frame under construction: a `vcts_ttylib` cell buffer plus cell and half-block pixel depth buffers
+- `terminal.rs` — terminal session (raw mode, alternate screen, panic restore) and differential output via `vcts_ttylib`
 - `renderer.rs` — scene → framebuffer orchestration
 - `camera.rs` — view matrix, orbit, smooth motion
 - `projection.rs` — perspective and orthographic matrices
@@ -113,7 +112,7 @@ Optional Stockfish integration via UCI subprocess.
 4. build_scene()        → Vec<ModelInstance> (board + pieces + particles)
 5. render_scene()       → rasterize all instances into FrameBuffer
 6. render_ui()          → overlay panels drawn on top
-7. flush_framebuffer()  → dirty cells written to terminal
+7. flush_framebuffer()  → changes since the last frame written to terminal (one write)
 8. sleep_remainder()    → wait until next frame interval
 ```
 
@@ -127,7 +126,7 @@ Optional Stockfish integration via UCI subprocess.
 
 ## Type Index
 
-Core rendering types live in `render/cell.rs` and `render/framebuffer.rs`.
+Core rendering types live in `render/framebuffer.rs`; cells, colours, depth buffers and terminal output come from the `vcts-ttylib` crate.
 Core chess types live in `chess/state.rs`.
 Core geometry types live in `geometry/mesh.rs`.
 Core animation types live in `animation/timeline.rs`.

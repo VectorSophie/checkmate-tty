@@ -2,18 +2,9 @@
 
 ## Framebuffer
 
-The renderer maintains an off-screen grid of `Cell` values, one per terminal character position.
+The renderer draws into an off-screen grid of `vcts_ttylib::Cell` values (glyph, fg, bg), one per terminal character position, with a separate depth buffer holding 1/z per cell (higher = closer; on ties the earlier write wins). In half-block mode the scene is rasterized into a pixel canvas at twice the vertical resolution with its own depth buffer, then composited into the cell grid as `▀`/`▄` characters.
 
-```rust
-struct Cell {
-    ch: char,        // character to display
-    fg: Color,       // foreground ANSI color
-    bg: Color,       // background ANSI color
-    depth: f32,      // 1/z depth value (higher = closer)
-}
-```
-
-A `FrameBuffer` holds two `Cell` grids (current + previous) and a dirty flag per cell. Only changed cells are written to the terminal each frame.
+Diffing against the previous frame is done by `vcts_ttylib::output::Renderer`, which writes only the changed cells, in a single write per frame.
 
 ## Rendering Pipeline
 
