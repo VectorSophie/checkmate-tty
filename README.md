@@ -30,14 +30,16 @@ checkmate-tty is a real-time terminal chess arena with a custom 3D software rend
 
 ## Install
 
+checkmate-tty is not published on crates.io yet. Install it straight from GitHub:
+
 ```bash
-cargo install checkmate-tty
+cargo install --git https://github.com/VectorSophie/checkmate-tty
 ```
 
 Or build from source:
 
 ```bash
-git clone https://github.com/yourname/checkmate-tty
+git clone https://github.com/VectorSophie/checkmate-tty
 cd checkmate-tty
 cargo build --release
 ./target/release/checkmate-tty

@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 description = "A real-time 3D ASCII chess arena running entirely in your terminal."
 license = "MIT"
+repository = "https://github.com/VectorSophie/checkmate-tty"
+homepage = "https://github.com/VectorSophie/checkmate-tty"
 readme = "README.md"
 
 [lib]
